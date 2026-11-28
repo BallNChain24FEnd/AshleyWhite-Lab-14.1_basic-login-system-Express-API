@@ -1,4 +1,5 @@
 import { Router } from "express";
+import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 
 // Create a router for user-related endpoints
@@ -71,6 +72,71 @@ router.post("/register", async (req, res) => {
 
     res.status(500).json({
       message: "An error occurred during registration.",
+    });
+  }
+});
+
+// POST /api/users/login
+// Log in an existing user
+router.post("/login", async (req, res) => {
+  try {
+    // Get the email and password from the request
+    const { email, password } = req.body;
+
+    // Check that both fields were provided
+    if (!email || !password) {
+      return res.status(400).json({
+        message: "Email and password are required.",
+      });
+    }
+
+    // Find the user by email
+    const user = await User.findOne({ email });
+
+    // Check whether the user exists
+    if (!user) {
+      return res.status(400).json({
+        message: "Invalid email or password.",
+      });
+    }
+
+    // Compare the entered password with the stored hash
+    const validPassword = await user.isCorrectPassword(password);
+
+    // Reject an incorrect password
+    if (!validPassword) {
+      return res.status(400).json({
+        message: "Invalid email or password.",
+      });
+    }
+
+    // Create a signed JSON Web Token
+    const token = jwt.sign(
+      {
+        _id: user._id.toString(),
+        username: user.username,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "1h" }
+    );
+
+    // Return the token and safe user information
+    res.status(200).json({
+      message: "Login successful!",
+      token,
+      user: {
+        _id: user._id,
+        username: user.username,
+        email: user.email,
+      },
+    });
+
+  } catch (error) {
+    // Handle unexpected server errors
+    console.error("Login error:", error.message);
+
+    res.status(500).json({
+      message: "An error occurred during login.",
     });
   }
 });
