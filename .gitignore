@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+
+# Allow the safe example file
+!.env.example
+
+# macOS files
+.DS_Store
+
+# Logs
+*.log
